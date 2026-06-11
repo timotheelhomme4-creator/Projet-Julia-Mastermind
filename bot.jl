@@ -3,28 +3,25 @@ export calculer_coups_bot, bot_instantane
 function calculer_coups_bot(config, code_secret)
     n = config.longueur_code
 
-    # ── Le garde-manger : toutes les recettes possibles ───────
     # On génère tous les codes possibles (ex: 1296 pour n=4, 6 couleurs)
-    candidats = vec([collect(p) for p in Iterators.product(
-        [config.couleurs for _ in 1:n]...)])
+    candidats = vec([collect(p) for p in Iterators.product( [config.couleurs for _ in 1:n]...)])
 
     moves = Vector{Vector{Symbol}}()
 
-    # ── Premier plat fixe ─────────────────────────────────────
     # [R,R,V,B] est le meilleur premier service mathématiquement :
     # il teste 3 couleurs distinctes et des positions variées
-    premier_coup = [config.couleurs[1], config.couleurs[1],
-                    config.couleurs[2], config.couleurs[3]][1:n]
-    prop = premier_coup
+
+    prop = [config.couleurs[max(1, i-1)] for i in 1:n]
+
+
 
     while true
-        # ── Servir le plat ────────────────────────────────────
+        # Tester les combinaisons
         push!(moves, prop)
         (bien, mal) = verifier_proposition(code_secret, prop)
-        bien == n && return moves           # recette trouvée !
+        bien == n && return moves         
 
-        # ── Tamisage : retirer les recettes incompatibles ─────
-        # Une recette reste si elle aurait donné le même (bien,mal)
+        # Une proposition reste si elle aurait donné le même (bien,mal)
         # face à notre proposition
         candidats = filter(candidats) do c
             verifier_proposition(c, prop) == (bien, mal)
@@ -32,11 +29,10 @@ function calculer_coups_bot(config, code_secret)
 
         isempty(candidats) && return moves  # sécurité
 
-        # ── Un seul candidat restant → c'est lui ──────────────
-        length(candidats) == 1 && (prop = first(candidats); continue)
+        # Un seul candidat restant -> la solution 
+              length(candidats) == 1 && (prop = first(candidats); continue)
 
-        # ── Choisir le prochain plat : celui qui vide le plus ─
-        # le garde-manger EN MOYENNE
+        # Minimax : choisir la proposition qui minimise le nombre de candidats restants en moyenne ──
         meilleur_prop  = first(candidats)
         meilleur_score = Inf
 
@@ -60,6 +56,10 @@ function calculer_coups_bot(config, code_secret)
 
         prop = meilleur_prop
     end
+end
+
+function bot_instantane(config, code_secret)
+    return [code_secret]
 end
 
 function bot_instantane(config, code_secret)
